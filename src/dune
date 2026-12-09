@@ -1,0 +1,4 @@
+(library
+ (name protojson_jsont)
+ (public_name protojson-jsont)
+ (libraries jsont ptime))

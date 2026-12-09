@@ -1,0 +1,502 @@
+== durations
+  3.5s -> 3.500s (0 d, 3500000000000 ps)
+  0s -> 0s (0 d, 0 ps)
+  -0.5s -> -0.500s (-1 d, 86399500000000000 ps)
+  1.000000001s -> 1.000000001s (0 d, 1000000001000 ps)
+  -1.000001s -> -1.000001s (-1 d, 86398999999000000 ps)
+  315576000000s -> 315576000000s (3652500 d, 0 ps)
+  315576000000.000000001s -> 315576000000.000000001s (3652500 d, 1000 ps)
+  86400.25s -> 86400.250s (1 d, 250000000000 ps)
+  1.0000000001s -> error: "1.0000000001s" is not a duration (seconds, as "3.5s")
+  3.s -> error: "3.s" is not a duration (seconds, as "3.5s")
+  .5s -> error: ".5s" is not a duration (seconds, as "3.5s")
+  3.5 -> error: "3.5" is not a duration (seconds, as "3.5s")
+  +3s -> error: "+3s" is not a duration (seconds, as "3.5s")
+  1e3s -> error: "1e3s" is not a duration (seconds, as "3.5s")
+   -> error: "" is not a duration (seconds, as "3.5s")
+  finer than a nanosecond: 1.234567891s
+== field masks
+  "name,labels.env" -> [name; labels.env] -> "name,labels.env"
+  "description" -> [description] -> "description"
+  "" -> [] -> ""
+  "a,,b" -> error: "a,,b" is not a field mask (paths separated by commas)
+  "a, b" -> error: "a, b" is not a field mask (paths separated by commas)
+  "a," -> error: "a," is not a field mask (paths separated by commas)
+== timestamps
+  2026-12-02T10:15:40.120Z -> 2026-12-02T10:15:40.120Z
+  2026-12-02T10:15:40.123456789+01:00 -> 2026-12-02T09:15:40.123456789Z
+  2026-12-02T10:15:40.1234567891Z -> error: "2026-12-02T10:15:40.1234567891Z" is not a timestamp: more than 9 fractional digits
+  2026-12-02 -> error: "2026-12-02" is not an RFC 3339 date-time: unexpected end of input
+  02/12/2026 -> error: "02/12/2026" is not an RFC 3339 date-time: expected a character in: '0' '1' '2' '3' '4' '5' '6' '7' '8' '9'
+== in a body, read back
+  retention 604800s, ttl 2678400.500s
+  {"messageRetentionDuration":"604800s","ttl":"2678400.500s"}
+  a malformed duration: "a week" is not a duration (seconds, as "3.5s") (at .messageRetentionDuration)
+== doubles
+"1e400" -> error "1e400" is out of the range of doubles
+"-1e400" -> error "-1e400" is out of the range of doubles
+"1e-400" -> 0x0p+0
+"5e-324" -> 0x0.0000000000001p-1022
+"1.7976931348623157e308" -> 0x1.fffffffffffffp+1023
+"NaN" -> nan
+"-Infinity" -> -infinity
+"nan" -> error "nan" is not a double (a number, NaN, Infinity or -Infinity)
+"+Infinity" -> error "+Infinity" is not a double (a number, NaN, Infinity or -Infinity)
+"" -> error "" is not a double (a number, NaN, Infinity or -Infinity)
+1e400 -> error a number out of the range of doubles
+-1e400 -> error a number out of the range of doubles
+1e-400 -> 0x0p+0
+null -> nan
+-0 -> -0x0p+0
+-0x0p+0 -> -0
+nan -> "NaN"
+infinity -> "Infinity"
+-infinity -> "-Infinity"
+0x1p-1 -> 0.5
+double_of_string "1e400": "1e400" is out of the range of doubles
+double_of_string "1e-400": 0x0p+0
+double_of_string "Infinity": infinity
+base64:
+  "aGVsbG8=" -> "hello" -> "aGVsbG8="
+  "aGVsbG8" -> "hello" -> "aGVsbG8="
+  "-_8=" -> "\251\255" -> "+/8="
+  "+/8=" -> "\251\255" -> "+/8="
+  "-_8" -> "\251\255" -> "+/8="
+  "+/8" -> "\251\255" -> "+/8="
+  "YQ" -> "a" -> "YQ=="
+  "YQ==" -> "a" -> "YQ=="
+  "YR==" -> "a" -> "YQ=="
+  "YWJj\r\nZA==" -> "abcd" -> "YWJjZA=="
+  "" -> "" -> ""
+  "a b" -> error: Invalid base64 character ' '
+  "Y" -> error: Invalid base64: a last group of one character
+  "YQ=" -> error: Invalid base64: padding that does not complete the last group
+  "YQ==YQ==" -> error: Invalid base64: '=' before the end
+  "YQ===" -> error: Invalid base64: more than two '='
+  "YWJj=" -> error: Invalid base64: padding that does not complete the last group
+  "YWJjZ" -> error: Invalid base64: a last group of one character
+  256 bytes: true; lengths 0-4:  YQ== YWI= YWJj YWJjZA==
+int64:
+  0                          -> 0, encoded "0"
+  -3                         -> -3, encoded "-3"
+  1.9                        -> error: 1.9 is not int64
+  2147483648                 -> 2147483648, encoded "2147483648"
+  4294967296                 -> 4294967296, encoded "4294967296"
+  9007199254740991           -> 9007199254740991, encoded "9007199254740991"
+  9007199254740993           -> 9007199254740992, encoded "9007199254740992"
+  -9223372036854775808       -> -9223372036854775808, encoded "-9223372036854775808"
+  9223372036854775808        -> error: 9.2233720368547758e+18 is not int64
+  1e30                       -> error: 1e+30 is not int64
+  1e3                        -> 1000, encoded "1000"
+  -1.0e2                     -> -100, encoded "-100"
+  "9223372036854775807"      -> 9223372036854775807, encoded "9223372036854775807"
+  "-9223372036854775808"     -> -9223372036854775808, encoded "-9223372036854775808"
+  "9223372036854775808"      -> error: "9223372036854775808" is not int64
+  "-9223372036854775809"     -> error: "-9223372036854775809" is not int64
+  "0x10"                     -> error: "0x10" is not int64
+  "1_000"                    -> error: "1_000" is not int64
+  ""                         -> error: "" is not int64
+  " 1"                       -> error: " 1" is not int64
+  "1 "                       -> error: "1 " is not int64
+  "+1"                       -> 1, encoded "1"
+  "-0"                       -> 0, encoded "0"
+  "007"                      -> 7, encoded "7"
+  "1e3"                      -> 1000, encoded "1000"
+  "1E+2"                     -> 100, encoded "100"
+  "1.0"                      -> 1, encoded "1"
+  "15e-1"                    -> error: "15e-1" is not int64
+  "1.5"                      -> error: "1.5" is not int64
+  "1e-1"                     -> error: "1e-1" is not int64
+  "0e999999999"              -> 0, encoded "0"
+  "0.000e-5"                 -> 0, encoded "0"
+  "1e19"                     -> error: "1e19" is not int64
+  "922337203685477580.7e1"   -> 9223372036854775807, encoded "9223372036854775807"
+  "9223372036854775807000e-3" -> 9223372036854775807, encoded "9223372036854775807"
+  "1e999999999"              -> error: "1e999999999" is not int64
+  "1e-999999999"             -> error: "1e-999999999" is not int64
+  ".5"                       -> error: ".5" is not int64
+  "1."                       -> error: "1." is not int64
+  "1e"                       -> error: "1e" is not int64
+  "-"                        -> error: "-" is not int64
+  "+-1"                      -> error: "+-1" is not int64
+  "1e2.5"                    -> error: "1e2.5" is not int64
+  "Infinity"                 -> error: "Infinity" is not int64
+  true                       -> error: Expected int64 but found bool
+  null                       -> error: Expected int64 but found null
+  []                         -> error: Expected int64 but found array
+int64, encoding:
+  0 -> "0"
+  -1 -> "-1"
+  9223372036854775807 -> "9223372036854775807"
+  -9223372036854775808 -> "-9223372036854775808"
+uint64:
+  0                          -> 0, encoded "0"
+  -1                         -> error: -1 is not uint64
+  1.5                        -> error: 1.5 is not uint64
+  9223372036854775808        -> 9223372036854775808, encoded "9223372036854775808"
+  18446744073709549568       -> 18446744073709549568, encoded "18446744073709549568"
+  18446744073709551616       -> error: 1.8446744073709552e+19 is not uint64
+  "18446744073709551615"     -> 18446744073709551615, encoded "18446744073709551615"
+  "18446744073709551616"     -> error: "18446744073709551616" is not uint64
+  "9223372036854775808"      -> 9223372036854775808, encoded "9223372036854775808"
+  "-1"                       -> error: "-1" is not uint64
+  "-0"                       -> 0, encoded "0"
+  "+5"                       -> 5, encoded "5"
+  "1e19"                     -> 10000000000000000000, encoded "10000000000000000000"
+  "1.8446744073709551615e19" -> 18446744073709551615, encoded "18446744073709551615"
+  "abc"                      -> error: "abc" is not uint64
+  false                      -> error: Expected uint64 but found bool
+uint64, encoding:
+  0 -> "0"
+  18446744073709551615 -> "18446744073709551615"
+  9223372036854775808 -> "9223372036854775808"
+  int64_of_string "12e2" = Some 1200, uint64_of_string "-5" = None
+int32:
+  2147483647                 -> 2147483647, encoded 2147483647
+  -2147483648                -> -2147483648, encoded -2147483648
+  2147483648                 -> error: 2147483648 is not int32
+  -2147483649                -> error: -2147483649 is not int32
+  1.0                        -> 1, encoded 1
+  1.5                        -> error: 1.5 is not int32
+  1e9                        -> 1000000000, encoded 1000000000
+  1e10                       -> error: 10000000000 is not int32
+  "2147483647"               -> 2147483647, encoded 2147483647
+  "-2147483649"              -> error: "-2147483649" is not int32
+  "1e9"                      -> 1000000000, encoded 1000000000
+  "5.0"                      -> 5, encoded 5
+  ""                         -> error: "" is not int32
+  null                       -> error: Expected int32 but found null
+int32, encoding:
+  -2147483648 -> -2147483648
+  2147483647 -> 2147483647
+  0 -> 0
+uint32:
+  0                          -> 0, encoded 0
+  4294967295                 -> 4294967295, encoded 4294967295
+  4294967296                 -> error: 4294967296 is not uint32
+  -1                         -> error: -1 is not uint32
+  "4294967295"               -> 4294967295, encoded 4294967295
+  "12a"                      -> error: "12a" is not uint32
+  null                       -> error: Expected uint32 but found null
+uint32, encoding:
+  0 -> 0
+  4294967295 -> 4294967295
+  4294967296 -> error: 4294967296 is not uint32
+  -1 -> error: -1 is not uint32
+int32_int:
+  -2147483648                -> -2147483648, encoded -2147483648
+  2147483647                 -> 2147483647, encoded 2147483647
+  2147483648                 -> error: 2147483648 is not int32
+uint32_int:
+  0                          -> 0, encoded 0
+  2147483647                 -> 2147483647, encoded 2147483647
+  -1                         -> error: -1 is not uint32
+  4294967296                 -> error: 4294967296 is not uint32
+  aliases: true
+double:
+  1.5                        -> 0x1.8p+0, encoded 1.5
+  -2e10                      -> -0x1.2a05f2p+34, encoded -20000000000
+  "1.5"                      -> 0x1.8p+0, encoded 1.5
+  "-2e10"                    -> -0x1.2a05f2p+34, encoded -20000000000
+  "Infinity"                 -> infinity, encoded "Infinity"
+  " 1"                       -> error: " 1" is not a double (a number, NaN, Infinity or -Infinity)
+  "0x1p3"                    -> error: "0x1p3" is not a double (a number, NaN, Infinity or -Infinity)
+  "1_0"                      -> error: "1_0" is not a double (a number, NaN, Infinity or -Infinity)
+  true                       -> error: Expected double but found bool
+double, encoding:
+  0x1.999999999999ap-4 -> 0.10000000000000001
+  0x1.7e43c8800759cp+996 -> 1.0000000000000001e+300
+  0x1.b1ae4d6e2ef5p+69 -> 1e+21
+  0x1.8p+1 -> 3
+  -0x1.421f5f40d8376p-23 -> -1.4999999999999999e-07
+  double_to_string: 3 0.10000000000000001 1000000000000000 -0 NaN
+float:
+  0.1                        -> 0x1.99999ap-4, encoded 0.10000000000000001
+  3.4028234663852886e38      -> 0x1.fffffep+127, encoded 3.4028234999999999e+38
+  3.4028235e38               -> 0x1.fffffep+127, encoded 3.4028234999999999e+38
+  3.5e38                     -> error: 3.5e+38 is out of the range of floats
+  1e39                       -> error: 1e+39 is out of the range of floats
+  1e400                      -> error: a number out of the range of floats
+  1.4e-45                    -> 0x1p-149, encoded 9.9999999999999998e-46
+  1e-46                      -> 0x0p+0, encoded 0
+  16777217                   -> 0x1p+24, encoded 16777216
+  "0.1"                      -> 0x1.99999ap-4, encoded 0.10000000000000001
+  "3.5e38"                   -> error: "3.5e38" is out of the range of floats
+  "1e400"                    -> error: "1e400" is out of the range of floats
+  "NaN"                      -> nan, encoded "NaN"
+  "-Infinity"                -> -infinity, encoded "-Infinity"
+  "nan"                      -> error: "nan" is not a float (a number, NaN, Infinity or -Infinity)
+  null                       -> nan, encoded "NaN"
+float, encoding:
+  0x1.999999999999ap-4 -> 0.10000000000000001
+  0x1.6d601ad376ab9p-150 -> 9.9999999999999998e-46
+  0x1.fffffep+127 -> 3.4028234999999999e+38
+  0x1.78287f49c4a1dp+129 -> error: 1e+39 is out of the range of floats
+  nan -> "NaN"
+  -infinity -> "-Infinity"
+  0x1.000001p+24 -> 16777216
+  float_to_string: 0.10000000000000001 3 1e+20 Infinity; 1e39: Invalid_argument: 1e+39 is out of the range of floats
+  float_of_string: 0x1.99999ap-4; "1e39" is out of the range of floats; "1e400" is out of the range of floats; "x" is not a float (a number, NaN, Infinity or -Infinity)
+bytes_url:
+  "-_8="                     -> "\251\255", encoded "-_8="
+  "+/8"                      -> "\251\255", encoded "-_8="
+  "YQ"                       -> "a", encoded "YQ=="
+  "YQ="                      -> error: Invalid base64: padding that does not complete the last group
+  3                          -> error: Expected string but found number
+bytes, encoding:
+  "" -> ""
+  "\251\255" -> "+/8="
+  "hello" -> "aGVsbG8="
+bytes_url, encoding:
+  "" -> ""
+  "\251\255" -> "-_8="
+  "hello" -> "aGVsbG8="
+  base64_decode "YQ": a; "Y": Invalid base64: a last group of one character
+timestamp:
+  "1970-01-01T00:00:00Z"     -> 1970-01-01T00:00:00Z, encoded "1970-01-01T00:00:00Z"
+  "1970-01-01T00:00:00.010Z" -> 1970-01-01T00:00:00.010Z, encoded "1970-01-01T00:00:00.010Z"
+  "1970-01-01T00:00:00.000010Z" -> 1970-01-01T00:00:00.000010Z, encoded "1970-01-01T00:00:00.000010Z"
+  "1970-01-01T00:00:00.000000010Z" -> 1970-01-01T00:00:00.000000010Z, encoded "1970-01-01T00:00:00.000000010Z"
+  "1970-01-01T00:00:00.5Z"   -> 1970-01-01T00:00:00.500Z, encoded "1970-01-01T00:00:00.500Z"
+  "1970-01-01T00:00:00.12345Z" -> 1970-01-01T00:00:00.123450Z, encoded "1970-01-01T00:00:00.123450Z"
+  "2026-12-02T10:15:40.5+01:00" -> 2026-12-02T09:15:40.500Z, encoded "2026-12-02T09:15:40.500Z"
+  "2026-12-02T10:15:40.123456789-07:30" -> 2026-12-02T17:45:40.123456789Z, encoded "2026-12-02T17:45:40.123456789Z"
+  "2026-12-02T10:15:40-00:00" -> 2026-12-02T10:15:40Z, encoded "2026-12-02T10:15:40Z"
+  "1969-12-31T23:59:59.999Z" -> 1969-12-31T23:59:59.999Z, encoded "1969-12-31T23:59:59.999Z"
+  "0001-01-01T00:00:00Z"     -> 0001-01-01T00:00:00Z, encoded "0001-01-01T00:00:00Z"
+  "0001-01-01T00:59:59+01:00" -> error: "0001-01-01T00:59:59+01:00" is out of the range of timestamps (0001-01-01T00:00:00Z to 9999-12-31T23:59:59.999999999Z)
+  "0000-12-31T23:59:59Z"     -> error: "0000-12-31T23:59:59Z" is out of the range of timestamps (0001-01-01T00:00:00Z to 9999-12-31T23:59:59.999999999Z)
+  "0000-12-31T23:00:00-01:00" -> 0001-01-01T00:00:00Z, encoded "0001-01-01T00:00:00Z"
+  "9999-12-31T23:59:59.999999999Z" -> 9999-12-31T23:59:59.999999999Z, encoded "9999-12-31T23:59:59.999999999Z"
+  "9999-12-31T23:59:59Z"     -> 9999-12-31T23:59:59Z, encoded "9999-12-31T23:59:59Z"
+  "9999-12-31T23:00:00-01:00" -> error: "9999-12-31T23:00:00-01:00" is not an RFC 3339 date-time: invalid time stamp
+  "10000-01-01T00:00:00Z"    -> error: "10000-01-01T00:00:00Z" is not an RFC 3339 date-time: expected a character in: '-'
+  "2016-12-31T23:59:60Z"     -> 2017-01-01T00:00:00Z, encoded "2017-01-01T00:00:00Z"
+  "2026-12-02t10:15:40Z"     -> error: "2026-12-02t10:15:40Z" is not an RFC 3339 date-time: expected a character in: 'T'
+  "2026-12-02T10:15:40z"     -> error: "2026-12-02T10:15:40z" is not an RFC 3339 date-time: expected a character in: '.' '+' '-' 'Z'
+  "2026-12-02 10:15:40Z"     -> error: "2026-12-02 10:15:40Z" is not an RFC 3339 date-time: expected a character in: 'T'
+  "2026-12-02T10:15:40"      -> error: "2026-12-02T10:15:40" is not an RFC 3339 date-time: unexpected end of input
+  "2026-12-02T10:15:40+0100" -> error: "2026-12-02T10:15:40+0100" is not an RFC 3339 date-time: expected a character in: ':'
+  "2026-12-02T10:15:40.Z"    -> error: "2026-12-02T10:15:40.Z" is not an RFC 3339 date-time: expected a character in: '0' '1' '2' '3' '4' '5' '6' '7' '8' '9'
+  "2026-12-02T10:15:40.0000000000Z" -> error: "2026-12-02T10:15:40.0000000000Z" is not a timestamp: more than 9 fractional digits
+  "2026-13-02T10:15:40Z"     -> error: "2026-13-02T10:15:40Z" is not an RFC 3339 date-time: invalid time stamp
+  ""                         -> error: "" is not an RFC 3339 date-time: unexpected end of input
+  1733136940                 -> error: Expected Timestamp but found number
+  null                       -> error: Expected Timestamp but found null
+  true                       -> error: Expected Timestamp but found bool
+timestamp, encoding:
+  2025-12-02T00:00:00Z -> "2025-12-02T00:00:00Z"
+  2025-12-02T00:00:00.500Z -> "2025-12-02T00:00:00.500Z"
+  2025-12-02T00:00:00.000010Z -> "2025-12-02T00:00:00.000010Z"
+  2025-12-02T00:00:00.000000001Z -> "2025-12-02T00:00:00.000000001Z"
+  2025-12-02T00:00:00Z -> "2025-12-02T00:00:00Z"
+  2025-12-02T00:00:00.123456789Z -> "2025-12-02T00:00:00.123456789Z"
+  9999-12-31T23:59:59.999999999Z -> "9999-12-31T23:59:59.999999999Z"
+  year 0: error: 0000-01-01T00:00:00Z is out of the range of timestamps (0001-01-01T00:00:00Z to 9999-12-31T23:59:59.999999999Z)
+  timestamp_to_string year 0: Invalid_argument: 0000-01-01T00:00:00Z is out of the range of timestamps (0001-01-01T00:00:00Z to 9999-12-31T23:59:59.999999999Z)
+duration:
+  "315576000000.999999999s"  -> 315576000000.999999999s, encoded "315576000000.999999999s"
+  "-315576000000.999999999s" -> -315576000000.999999999s, encoded "-315576000000.999999999s"
+  "315576000001s"            -> error: "315576000001s" is out of the range of durations (-315576000000.999999999s to 315576000000.999999999s)
+  "-315576000001s"           -> error: "-315576000001s" is out of the range of durations (-315576000000.999999999s to 315576000000.999999999s)
+  "9999999999999s"           -> error: "9999999999999s" is out of the range of durations (-315576000000.999999999s to 315576000000.999999999s)
+  "000000000000001s"         -> 1s, encoded "1s"
+  "0.000000001s"             -> 0.000000001s, encoded "0.000000001s"
+  "-0s"                      -> 0s, encoded "0s"
+  "-0.000s"                  -> 0s, encoded "0s"
+  "1.000000000s"             -> 1s, encoded "1s"
+  "1.010s"                   -> 1.010s, encoded "1.010s"
+  "1.00001s"                 -> 1.000010s, encoded "1.000010s"
+  "1.5S"                     -> error: "1.5S" is not a duration (seconds, as "3.5s")
+  " 1s"                      -> error: " 1s" is not a duration (seconds, as "3.5s")
+  "1 s"                      -> error: "1 s" is not a duration (seconds, as "3.5s")
+  "--1s"                     -> error: "--1s" is not a duration (seconds, as "3.5s")
+  "PT1S"                     -> error: "PT1S" is not a duration (seconds, as "3.5s")
+  1                          -> error: Expected string but found number
+  null                       -> error: Expected string but found null
+duration, encoding:
+  -1.500s -> "-1.500s"
+  0s -> "0s"
+  0s -> "0s"
+  -0.000000001s -> "-0.000000001s"
+  beyond the range: error: 315576086400s is out of the range of durations (-315576000000.999999999s to 315576000000.999999999s)
+date:
+  "2026-12-02"               -> 2026-12-02, encoded "2026-12-02"
+  "2024-02-29"               -> 2024-02-29, encoded "2024-02-29"
+  "0000-01-01"               -> 0000-01-01, encoded "0000-01-01"
+  "2023-02-29"               -> error: "2023-02-29" is not a date (YYYY-MM-DD)
+  "2026-12-2"                -> error: "2026-12-2" is not a date (YYYY-MM-DD)
+  "2026-12-02T00:00:00Z"     -> error: "2026-12-02T00:00:00Z" is not a date (YYYY-MM-DD)
+  ""                         -> error: "" is not a date (YYYY-MM-DD)
+  true                       -> error: Expected date but found bool
+  invalid date: error: (2023, 2, 29) is not a date
+field_mask:
+  "displayName,labels.env"   -> [display_name; labels.env], encoded "displayName,labels.env"
+  "fooBar.bazQux"            -> [foo_bar.baz_qux], encoded "fooBar.bazQux"
+  "fooBAR"                   -> [foo_b_a_r], encoded "fooBAR"
+  "a1b2,x0"                  -> [a1b2; x0], encoded "a1b2,x0"
+  ""                         -> [], encoded ""
+  "foo_bar"                  -> error: "foo_bar" is not a JSON field mask path: it has a '_'
+  "FooBar"                   -> error: "FooBar" is not a JSON field mask path: a name starts with an uppercase letter
+  "a.Foo"                    -> error: "a.Foo" is not a JSON field mask path: a name starts with an uppercase letter
+  "a,,b"                     -> error: "" is not a JSON field mask path: an empty name
+  "a..b"                     -> error: "a..b" is not a JSON field mask path: an empty name
+  "a."                       -> error: "a." is not a JSON field mask path: an empty name
+  "a, b"                     -> error: " b" is not a JSON field mask path: a blank
+  []                         -> error: Expected string but found array
+field_mask, encoding:
+  [display_name; labels.env] -> "displayName,labels.env"
+  [a.b_c.d] -> "a.bC.d"
+  [] -> ""
+  [x_0] -> error: "x_0" has no JSON name: each '_' must be inside a name and followed by a lowercase letter
+  [_x] -> error: "_x" has no JSON name: each '_' must be inside a name and followed by a lowercase letter
+  [x_] -> error: "x_" has no JSON name: each '_' must be inside a name and followed by a lowercase letter
+  [foo__bar] -> error: "foo__bar" has no JSON name: each '_' must be inside a name and followed by a lowercase letter
+  [fooBar] -> error: "fooBar" is not a field mask path: uppercase 'B'
+  [] -> error: "" is not a field mask path: an empty name
+  [a..b] -> error: "a..b" is not a field mask path: an empty name
+  [a b] -> error: "a b" is not a field mask path: a blank
+  path_of_json "labels.envName": labels.env_name; path_to_json "a.b_c": a.bC
+  field_mask_to_string ["x_0"]: Invalid_argument: "x_0" has no JSON name: each '_' must be inside a name and followed by a lowercase letter
+field_mask_json:
+  "displayName,labels.env"   -> [displayName; labels.env], encoded "displayName,labels.env"
+  "foo_bar"                  -> [foo_bar], encoded "foo_bar"
+  ""                         -> [], encoded ""
+  "a,,b"                     -> error: "a,,b" is not a field mask (paths separated by commas)
+  1                          -> error: Expected string but found number
+value:
+  null                       -> null, encoded null
+  true                       -> true, encoded true
+  1.5                        -> 1.5, encoded 1.5
+  "s"                        -> "s", encoded "s"
+  [1,null,"a",[],{}]         -> [1,null,"a",[],{}], encoded [1,null,"a",[],{}]
+  {"a":1,"b":[true,null],"a":2} -> {"b":[true,null],"a":2}, encoded {"b":[true,null],"a":2}
+  {"x":{"k":1,"k":{"k":3}}}  -> {"x":{"k":{"k":3}}}, encoded {"x":{"k":{"k":3}}}
+  1e400                      -> error: a number out of the range of doubles
+  [1e400]                    -> error: a number out of the range of doubles
+value, encoding:
+  1 -> 1
+  null -> error: NaN has no JSON number (a Value would read back as a string)
+  [null] -> error: Infinity has no JSON number (a Value would read back as a string)
+  {"a":1,"a":2} -> error: Duplicate member "a"
+  {"a":{"b":null}} -> error: -Infinity has no JSON number (a Value would read back as a string)
+struct:
+  {"a":{"b":[1,2]}}          -> {"a":{"b":[1,2]}}, encoded {"a":{"b":[1,2]}}
+  {}                         -> {}, encoded {}
+  []                         -> error: Expected Struct but found array
+  null                       -> error: Expected Struct but found null
+  "x"                        -> error: Expected Struct but found string
+struct, encoding:
+  [] -> error: A Struct is an object, not array
+  {} -> {}
+list_value:
+  [1,"a",null]               -> [1,"a",null], encoded [1,"a",null]
+  []                         -> [], encoded []
+  {}                         -> error: Expected ListValue but found object
+  null                       -> error: Expected ListValue but found null
+list_value, encoding:
+  {} -> error: A ListValue is an array, not object
+  [] -> []
+null_value:
+  null                       -> (), encoded null
+  "NULL_VALUE"               -> (), encoded null
+  0                          -> (), encoded null
+  1                          -> error: 1 is not a NullValue
+  "null"                     -> error: "null" is not a NullValue
+  false                      -> error: Expected NullValue but found bool
+string_value:
+  ""                         -> Some "", encoded ""
+  "a"                        -> Some "a", encoded "a"
+  null                       -> None, encoded null
+  1                          -> error: Expected string but found number
+int64_value:
+  "5"                        -> Some 5, encoded "5"
+  5                          -> Some 5, encoded "5"
+  null                       -> None, encoded null
+  ""                         -> error: "" is not int64
+uint64_value:
+  "18446744073709551615"     -> Some 18446744073709551615, encoded "18446744073709551615"
+  null                       -> None, encoded null
+int32_value:
+  5                          -> Some 5, encoded 5
+  "5"                        -> Some 5, encoded 5
+  null                       -> None, encoded null
+uint32_value:
+  5                          -> Some 5, encoded 5
+  null                       -> None, encoded null
+  -5                         -> error: -5 is not uint32
+double_value:
+  "NaN"                      -> Some nan, encoded "NaN"
+  0                          -> Some 0x0p+0, encoded 0
+  null                       -> None, encoded null
+float_value:
+  0.1                        -> Some 0x1.99999ap-4, encoded 0.10000000000000001
+  null                       -> None, encoded null
+bool_value:
+  false                      -> Some false, encoded false
+  null                       -> None, encoded null
+  "true"                     -> error: Expected bool but found string
+bytes_value:
+  ""                         -> Some "", encoded ""
+  "YQ"                       -> Some "a", encoded "YQ=="
+  null                       -> None, encoded null
+list of int32_value:
+  [1,null,"3"]               -> Some 1,None,Some 3, encoded [1,null,3]
+empty:
+  {}                         -> (), encoded {}
+  {"a":1}                    -> (), encoded {}
+  []                         -> error: Expected Empty object but found array
+  null                       -> error: Expected Empty object but found null
+any:
+  {"@type":"type.googleapis.com/google.protobuf.Duration","value":"1.5s"} -> {"@type":"type.googleapis.com/google.protobuf.Duration","value":"1.5s"}, encoded {"@type":"type.googleapis.com/google.protobuf.Duration","value":"1.5s"}
+  {"@type":"type.googleapis.com/a.B","x":1,"x":2} -> {"@type":"type.googleapis.com/a.B","x":2}, encoded {"@type":"type.googleapis.com/a.B","x":2}
+  {"value":"1.5s"}           -> error: An Any has a "@type" member
+  {"@type":1}                -> error: An Any's "@type" is a string
+  {"@type":"a","@type":1}    -> error: An Any's "@type" is a string
+  {"@type":1,"@type":"a"}    -> {"@type":"a"}, encoded {"@type":"a"}
+  []                         -> error: Expected Any but found array
+any, encoding:
+  [] -> error: An Any is an object, not array
+  {} -> error: An Any has a "@type" member
+  {"@type":"u"} -> {"@type":"u"}
+enum (open):
+  "RED"                      -> Red, encoded "RED"
+  "VERT"                     -> Green, encoded "GREEN"
+  1                          -> Red, encoded "RED"
+  2.0                        -> Green, encoded "GREEN"
+  7                          -> Other 7, encoded 7
+  -7                         -> Other -7, encoded -7
+  1.5                        -> error: 1.5 is not Color (a name or an int32)
+  2147483648                 -> error: 2147483648 is not Color (a name or an int32)
+  "BLUE"                     -> error: "BLUE" is not a value of Color
+  "1"                        -> error: "1" is not a value of Color
+  "red"                      -> error: "red" is not a value of Color
+  null                       -> error: Expected Color but found null
+enum (open), encoding:
+  Red -> "RED"
+  Green -> "GREEN"
+  Unspecified -> "COLOR_UNSPECIFIED"
+  Other 7 -> 7
+enum (closed):
+  7                          -> error: 7 is not a value of Color
+  "GREEN"                    -> Green, encoded "GREEN"
+enum (closed), encoding:
+  Other 7 -> error: A value of Color without name nor number
+enum (default kind):
+  "B"                        -> error: "B" is not a value of enum
+round trips:
+  int64: 2000 round trips
+  uint64: 2000 round trips
+  int32: 2000 round trips
+  uint32: 2000 round trips
+  int64 from numbers and exponents: 2000 values
+  double: 2000 round trips
+  float: 2000 round trips
+  bytes: 2000 round trips
+  bytes_url: 2000 round trips
+  timestamp: 2000 round trips
+  duration: 2000 round trips
+  field_mask: 2000 round trips
+  field_mask_json: 2000 round trips
+  value: 2000 round trips
+all checks passed

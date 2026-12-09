@@ -1,0 +1,46 @@
+; The codecs' cases and round trips: natively, and under node with
+; js_of_ocaml (32-bit ints) when both are installed, with the same
+; expected output.
+
+(executable
+ (name test_protojson_jsont)
+ (modes exe js)
+ (libraries protojson-jsont jsont jsont.bytesrw ptime))
+
+(rule
+ (alias runtest)
+ (package protojson-jsont)
+ (action
+  (progn
+   (with-stdout-to
+    test_protojson_jsont.exe.output
+    (run %{exe:test_protojson_jsont.exe}))
+   (diff test_protojson_jsont.expected test_protojson_jsont.exe.output))))
+
+(rule
+ (alias runtest)
+ (package protojson-jsont)
+ (enabled_if
+  (and %{bin-available:node} %{bin-available:js_of_ocaml}))
+ (action
+  (progn
+   (with-stdout-to
+    test_protojson_jsont.js.output
+    (run node %{dep:test_protojson_jsont.bc.js}))
+   (diff test_protojson_jsont.expected test_protojson_jsont.js.output))))
+
+; The example of README.md, with its output.
+
+(executable
+ (name readme)
+ (libraries protojson-jsont jsont jsont.bytesrw ptime))
+
+(rule
+ (alias runtest)
+ (package protojson-jsont)
+ (action
+  (progn
+   (with-stdout-to
+    readme.output
+    (run %{exe:readme.exe}))
+   (diff readme.expected readme.output))))

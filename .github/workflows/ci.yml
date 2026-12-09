@@ -1,0 +1,36 @@
+# Build, test (natively, and under node with js_of_ocaml), documentation
+# and formatting.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        ocaml-compiler: ["4.14", "5.4"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: ${{ matrix.ocaml-compiler }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: opam install --deps-only --with-test --with-doc .
+      # The tests also run under node when js_of_ocaml is installed.
+      - run: opam install js_of_ocaml-compiler
+      - run: opam lint protojson-jsont.opam
+      - run: opam exec -- dune build @install @runtest
+      # odoc's warnings fail the job.
+      - run: |
+          opam exec -- dune build @doc 2>&1 | tee doc.log
+          test ! -s doc.log
+      - if: matrix.ocaml-compiler == '5.4'
+        run: |
+          opam install ocamlformat.0.30.0
+          opam exec -- dune build @fmt
