@@ -7,6 +7,8 @@
 (source
  (github ocaml-sdks/protojson-jsont))
 
+(documentation "https://ocaml-sdks.github.io/protojson-jsont/")
+
 (license ISC)
 
 (authors "Jérôme Vouillon")

@@ -12,6 +12,9 @@ encoding, with an error naming it.
 Pure OCaml (OCaml 4.14 or later), depending on `jsont` and `ptime` only;
 works with js_of_ocaml.
 
+The documentation of the codecs is at
+<https://ocaml-sdks.github.io/protojson-jsont/>.
+
 ## Example
 
 ```ocaml

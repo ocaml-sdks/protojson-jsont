@@ -1,5 +1,5 @@
 # Build, test (natively, and under node with js_of_ocaml), documentation
-# and formatting.
+# and formatting; the documentation site on pushes to main.
 name: CI
 
 on:
@@ -30,7 +30,34 @@ jobs:
       - run: |
           opam exec -- dune build @doc 2>&1 | tee doc.log
           test ! -s doc.log
+      # The documentation site (GitHub Pages, deployed by the pages job on
+      # pushes to main): odoc's pages, opening on the module's page.
+      - if: matrix.ocaml-compiler == '5.4'
+        run: |
+          cp -r _build/default/_doc/_html site
+          chmod -R u+w site
+          printf '%s\n' '<!DOCTYPE html>' '<meta charset="utf-8">' '<title>protojson-jsont</title>' '<meta http-equiv="refresh" content="0; url=protojson-jsont/Protojson_jsont/index.html">' '<a href="protojson-jsont/Protojson_jsont/index.html">protojson-jsont</a>' > site/index.html
+          test -f site/protojson-jsont/Protojson_jsont/index.html
+      - if: matrix.ocaml-compiler == '5.4' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
       - if: matrix.ocaml-compiler == '5.4'
         run: |
           opam install ocamlformat.0.30.0
           opam exec -- dune build @fmt
+
+  pages:
+    # The documentation site, from the build job's artifact.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -7,6 +7,7 @@ maintainer: ["Jérôme Vouillon"]
 authors: ["Jérôme Vouillon"]
 license: "ISC"
 homepage: "https://github.com/ocaml-sdks/protojson-jsont"
+doc: "https://ocaml-sdks.github.io/protojson-jsont/"
 bug-reports: "https://github.com/ocaml-sdks/protojson-jsont/issues"
 depends: [
   "dune" {>= "3.0"}
